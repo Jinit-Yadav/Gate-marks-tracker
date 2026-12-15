@@ -32,7 +32,7 @@ th,td{padding:8px;text-align:left;border-bottom:1px solid var(--bd);white-space:
 </head>
 <body>
 <h1>📈 GATE Test Analyzer</h1>
-<p class="mut">Log every test, attach your answer-sheet PDF (stored in Google Drive) and see where your marks are leaking.</p>
+<p class="mut">Log every test, attach your answer-sheet PDF (stored in Google Drive) and see where your marks are leaking. <a href="#privacy" style="color:var(--ac)">Privacy policy</a></p>
 
 <div class="card">
   <h2>➕ Add test</h2>
@@ -79,13 +79,24 @@ th,td{padding:8px;text-align:left;border-bottom:1px solid var(--bd);white-space:
   <div class="wrap"><table><thead><tr><th>Date</th><th>Test</th><th>Type</th><th>Subject</th><th>+Marks</th><th>−Marks</th><th>Net</th><th>Acc%</th><th>Time</th><th>PDF</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
 
+<footer class="card" id="privacy">
+  <h2>Privacy Policy</h2>
+  <p class="mut" style="font-size:.88rem;line-height:1.6">
+    GATE Test Analyzer is a personal study tool. It stores the test records you enter (such as marks and question counts) in a private database.
+    If you upload a PDF, it is saved to the owner's own Google Drive, in folders created by this app. The app requests the Google Drive
+    "drive.file" permission, which only lets it access files it created itself, and it cannot see any other files in your Drive.
+    No data is shared with, sold to, or used for advertising by any third party.
+  </p>
+  <p class="mut" style="font-size:.88rem;margin-top:8px">Contact: yadavjinit08@gmail.com</p>
+</footer>
+
 <div id="modal"><div><header><b id="mt">PDF</b><button class="s" onclick="closeM()">✕ Close</button></header><iframe id="fr"></iframe></div></div>
 <input id="attach" type="file" accept="application/pdf" hidden>
 <div id="msg"></div>
 
 <script>
 // ===== CONFIG =====
-const API = 'https://gate-fodo.onrender.com/api';   // your Render backend
+const API = 'https://gate-marks-tracker.onrender.com/api';   // your Render backend (copy the exact URL from Render)
 const USER = 'gate_planner_user2';                    // same USER_ID as your planner
 // ==================
 let tests = [], charts = {}, attachId = null;
