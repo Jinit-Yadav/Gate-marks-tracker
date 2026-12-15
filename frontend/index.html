@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GATE Test Analyzer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--bd:rgba(0,0,0,.08);--tx:#1a1a2e;--mut:#6b7280;--ac:#2563eb;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--in:#f1f4fa}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0e27;--card:#101734;--bd:rgba(96,165,250,.14);--tx:#e2e8f0;--mut:#94a3b8;--ac:#60a5fa;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--in:#0a0e27}}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:16px;max-width:1200px;margin:auto}
+h1{font-size:1.5rem}h2{font-size:1rem;margin-bottom:10px}.mut{color:var(--mut);font-size:.8rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-top:14px}
+.grid{display:grid;gap:10px}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.g6{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+label{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:3px}
+input,select{width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font-size:.88rem}
+button{border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer;background:var(--ac);color:#fff;font-size:.85rem}
+button.s{background:transparent;color:var(--tx);border:1px solid var(--bd);padding:5px 9px;font-size:.75rem}
+.stat b{display:block;font-size:1.5rem}.stat span{font-size:.72rem;color:var(--mut);text-transform:uppercase}
+.ch{height:240px;position:relative}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.82rem}
+th,td{padding:8px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mut);font-size:.7rem;text-transform:uppercase}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.ins{padding:8px 12px;border-left:3px solid var(--ac);background:var(--in);border-radius:8px;margin-top:8px;font-size:.85rem}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+#modal.on{display:flex}#modal div{width:100%;max-width:1000px;height:92vh;background:var(--card);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+#modal header{padding:10px 14px;display:flex;justify-content:space-between;align-items:center}#modal iframe{flex:1;border:0}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ac);color:#fff;padding:8px 16px;border-radius:99px;font-size:.82rem;display:none}
+</style>
+</head>
+<body>
+<h1>📈 GATE Test Analyzer</h1>
+<p class="mut">Log every test, attach your answer-sheet PDF (stored in Google Drive) and see where your marks are leaking.</p>
+
+<div class="card">
+  <h2>➕ Add test</h2>
+  <div class="grid f">
+    <div><label>Test name</label><input id="name" placeholder="Zeal Mock-5 2026"></div>
+    <div><label>Date</label><input id="date" type="date"></div>
+    <div><label>Type</label><select id="type"><option>Mock</option><option>Subject</option><option>Topic</option><option>PYQ</option><option>Other</option></select></div>
+    <div><label>Subject</label><input id="subject" value="Full Syllabus" list="subs"></div>
+    <div><label>Total marks</label><input id="totalMarks" type="number" value="100"></div>
+    <div><label>Positive marks (from correct)</label><input id="positiveMarks" type="number" step="0.01"></div>
+    <div><label>Negative marks (lost)</label><input id="negativeMarks" type="number" step="0.01"></div>
+    <div><label>Net score</label><input id="net" disabled></div>
+    <div><label>Correct</label><input id="correct" type="number"></div>
+    <div><label>Incorrect</label><input id="incorrect" type="number"></div>
+    <div><label>Unattempted</label><input id="unattempted" type="number"></div>
+    <div><label>Time taken (min)</label><input id="timeTaken" type="number"></div>
+    <div><label>Duration (min)</label><input id="duration" type="number" value="180"></div>
+    <div><label>Drive folder</label><input id="folder" list="folders" placeholder="Zeal 2026 Mocks"></div>
+    <div><label>My answers PDF</label><input id="pdf" type="file" accept="application/pdf"></div>
+  </div>
+  <datalist id="subs"><option>Full Syllabus</option><option>Algorithms</option><option>DS & Programming</option><option>OS</option><option>DBMS</option><option>CN</option><option>COA</option><option>TOC</option><option>Compiler</option><option>Digital Logic</option><option>Discrete Maths</option><option>Engg Maths</option><option>Aptitude</option></datalist>
+  <datalist id="folders"></datalist>
+  <p style="margin-top:12px"><button id="add">Save test</button></p>
+</div>
+
+<div class="grid g6" style="margin-top:14px" id="stats"></div>
+<div class="card"><h2>💡 Insights</h2><div id="insights"></div></div>
+
+<div class="grid g2">
+  <div class="card"><h2>Score &amp; accuracy trend</h2><div class="ch"><canvas id="c1"></canvas></div></div>
+  <div class="card"><h2>Marks gained vs lost (per test)</h2><div class="ch"><canvas id="c2"></canvas></div></div>
+  <div class="card"><h2>Question split (all tests)</h2><div class="ch"><canvas id="c3"></canvas></div></div>
+  <div class="card"><h2>Average score % by subject</h2><div class="ch"><canvas id="c4"></canvas></div></div>
+  <div class="card"><h2>Time used vs score</h2><div class="ch"><canvas id="c5"></canvas></div></div>
+  <div class="card"><h2>Attempt rate vs accuracy</h2><div class="ch"><canvas id="c6"></canvas></div></div>
+</div>
+
+<div class="card">
+  <h2>📋 All tests</h2>
+  <div class="grid f" style="margin-bottom:10px">
+    <select id="fType"><option value="">All types</option></select>
+    <select id="fSub"><option value="">All subjects</option></select>
+  </div>
+  <div class="wrap"><table><thead><tr><th>Date</th><th>Test</th><th>Type</th><th>Subject</th><th>+Marks</th><th>−Marks</th><th>Net</th><th>Acc%</th><th>Time</th><th>PDF</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+
+<div id="modal"><div><header><b id="mt">PDF</b><button class="s" onclick="closeM()">✕ Close</button></header><iframe id="fr"></iframe></div></div>
+<input id="attach" type="file" accept="application/pdf" hidden>
+<div id="msg"></div>
+
+<script>
+// ===== CONFIG =====
+const API = 'https://gate-fodo.onrender.com/api';   // your Render backend
+const USER = 'gate_planner_user2';                    // same USER_ID as your planner
+// ==================
+let tests = [], charts = {}, attachId = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const num = id => parseFloat($(id).value) || 0;
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const r1 = x => Math.round(x * 10) / 10;
+function toast(t) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => m.style.display = 'none', 2800); }
+
+function derive(t) {
+  const att = t.correct + t.incorrect, all = att + t.unattempted;
+  return { ...t, scorePct: t.totalMarks ? t.obtained / t.totalMarks * 100 : 0,
+    accuracy: att ? t.correct / att * 100 : 0, attemptRate: all ? att / all * 100 : 0 };
+}
+
+async function load() {
+  try {
+    const r = await fetch(`${API}/tests?userId=${USER}`);
+    if (!r.ok) throw new Error(r.status);
+    tests = (await r.json()).map(derive);
+  } catch (e) { toast('⚠️ Could not load (server may be waking up — retry in a moment)'); }
+  render();
+}
+
+function render() {
+  $('folders').innerHTML = [...new Set(tests.map(t => t.pdf?.folder).filter(Boolean))].map(f => `<option>${esc(f)}</option>`).join('');
+  fill('fType', [...new Set(tests.map(t => t.type))]); fill('fSub', [...new Set(tests.map(t => t.subject))]);
+  const list = filtered();
+  stats(list); insights(list); charts_(list); table(list);
+}
+function fill(id, vals) {
+  const s = $(id), cur = s.value, first = s.options[0].outerHTML;
+  s.innerHTML = first + vals.map(v => `<option>${esc(v)}</option>`).join(''); s.value = cur;
+}
+function filtered() { return tests.filter(t => (!$('fType').value || t.type === $('fType').value) && (!$('fSub').value || t.subject === $('fSub').value)); }
+
+function stats(l) {
+  const best = l.length ? Math.max(...l.map(t => t.scorePct)) : 0;
+  const cards = [
+    ['Tests', l.length], ['Avg score', r1(avg(l.map(t => t.scorePct))) + '%'], ['Best score', r1(best) + '%'],
+    ['Avg accuracy', r1(avg(l.map(t => t.accuracy))) + '%'], ['Avg attempt rate', r1(avg(l.map(t => t.attemptRate))) + '%'],
+    ['Marks lost (neg.)', r1(l.reduce((s, t) => s + t.negativeMarks, 0))]
+  ];
+  $('stats').innerHTML = cards.map(([k, v]) => `<div class="card stat" style="margin:0"><b>${v}</b><span>${k}</span></div>`).join('');
+}
+
+function insights(l) {
+  const out = [];
+  if (l.length < 2) { $('insights').innerHTML = '<div class="ins">Add at least 2 tests to unlock insights.</div>'; return; }
+  const sorted = [...l].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const last = sorted.slice(-3), prev = sorted.slice(-6, -3);
+  if (prev.length) { const d = avg(last.map(t => t.scorePct)) - avg(prev.map(t => t.scorePct));
+    out.push(d >= 0 ? `📈 Last 3 tests are <b class="pos">+${r1(d)}%</b> better than the 3 before.` : `📉 Last 3 tests are <b class="neg">${r1(d)}%</b> lower than the 3 before — review recent mistakes.`); }
+  const negAvg = avg(l.map(t => t.negativeMarks)), posAvg = avg(l.map(t => t.positiveMarks));
+  out.push(`➖ You lose on average <b class="neg">${r1(negAvg)}</b> marks to negatives (${posAvg ? r1(negAvg / posAvg * 100) : 0}% of what you earn).`);
+  const acc = avg(l.map(t => t.accuracy)), att = avg(l.map(t => t.attemptRate));
+  if (acc < 65 && att > 80) out.push('🎯 High attempts but accuracy under 65% — skip more questions you are not ≥60% sure about.');
+  else if (acc >= 75 && att < 70) out.push('⚡ Accuracy is strong but attempt rate is low — you can safely attempt more.');
+  const by = {}; l.forEach(t => (by[t.subject] = by[t.subject] || []).push(t.scorePct));
+  const subs = Object.entries(by).map(([k, v]) => [k, avg(v)]).sort((a, b) => a[1] - b[1]);
+  if (subs.length > 1) out.push(`🧩 Weakest subject: <b>${esc(subs[0][0])}</b> (${r1(subs[0][1])}%). Strongest: <b>${esc(subs.at(-1)[0])}</b> (${r1(subs.at(-1)[1])}%).`);
+  const timed = l.filter(t => t.duration && t.timeTaken);
+  if (timed.length) { const u = avg(timed.map(t => t.timeTaken / t.duration * 100)); out.push(`⏱️ You use on average ${r1(u)}% of the allotted time.`); }
+  $('insights').innerHTML = out.map(x => `<div class="ins">${x}</div>`).join('');
+}
+
+function mk(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  const cs = getComputedStyle(document.documentElement);
+  Chart.defaults.color = cs.getPropertyValue('--mut'); Chart.defaults.borderColor = cs.getPropertyValue('--bd');
+  cfg.options = { responsive: true, maintainAspectRatio: false, ...cfg.options };
+  charts[id] = new Chart($(id), cfg);
+}
+function charts_(l) {
+  const s = [...l].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const lab = s.map(t => t.name.length > 14 ? t.name.slice(0, 13) + '…' : t.name);
+  const col = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  mk('c1', { type: 'line', data: { labels: lab, datasets: [
+    { label: 'Score %', data: s.map(t => r1(t.scorePct)), borderColor: col('--ac'), tension: .3 },
+    { label: 'Accuracy %', data: s.map(t => r1(t.accuracy)), borderColor: col('--ok'), tension: .3 }] }, options: { scales: { y: { min: 0, max: 100 } } } });
+  mk('c2', { type: 'bar', data: { labels: lab, datasets: [
+    { label: 'Gained', data: s.map(t => t.positiveMarks), backgroundColor: col('--ok') },
+    { label: 'Lost', data: s.map(t => -t.negativeMarks), backgroundColor: col('--bad') }] }, options: { scales: { x: { stacked: true }, y: { stacked: true } } } });
+  const sum = k => l.reduce((a, t) => a + t[k], 0);
+  mk('c3', { type: 'doughnut', data: { labels: ['Correct', 'Incorrect', 'Unattempted'], datasets: [{ data: [sum('correct'), sum('incorrect'), sum('unattempted')], backgroundColor: [col('--ok'), col('--bad'), col('--mut')], borderWidth: 0 }] }, options: { plugins: { legend: { position: 'bottom' } } } });
+  const by = {}; l.forEach(t => (by[t.subject] = by[t.subject] || []).push(t.scorePct));
+  const ent = Object.entries(by).map(([k, v]) => [k, r1(avg(v))]).sort((a, b) => b[1] - a[1]);
+  mk('c4', { type: 'bar', data: { labels: ent.map(e => e[0]), datasets: [{ label: 'Avg score %', data: ent.map(e => e[1]), backgroundColor: col('--ac') }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100 } } } });
+  mk('c5', { type: 'scatter', data: { datasets: [{ label: 'Tests', data: l.filter(t => t.timeTaken).map(t => ({ x: t.timeTaken, y: r1(t.scorePct) })), backgroundColor: col('--ac'), pointRadius: 5 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'Minutes' } }, y: { title: { display: true, text: 'Score %' } } } } });
+  mk('c6', { type: 'scatter', data: { datasets: [{ label: 'Tests', data: l.map(t => ({ x: r1(t.attemptRate), y: r1(t.accuracy) })), backgroundColor: col('--warn'), pointRadius: 5 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100, title: { display: true, text: 'Attempt rate %' } }, y: { min: 0, max: 100, title: { display: true, text: 'Accuracy %' } } } } });
+}
+
+function table(l) {
+  $('rows').innerHTML = [...l].sort((a, b) => new Date(b.date) - new Date(a.date)).map(t => `<tr>
+    <td>${new Date(t.date).toLocaleDateString()}</td><td><b>${esc(t.name)}</b></td><td>${esc(t.type)}</td><td>${esc(t.subject)}</td>
+    <td class="pos">${t.positiveMarks}</td><td class="neg">−${t.negativeMarks}</td><td><b>${r1(t.obtained)}/${t.totalMarks}</b></td>
+    <td>${r1(t.accuracy)}%</td><td>${t.timeTaken || '—'}m</td>
+    <td>${t.pdf?.fileId ? `<button class="s" onclick="openPdf('${t._id}','${esc(t.name).replace(/'/g, '')}')">📄 ${esc(t.pdf.folder || 'View')}</button>` : `<button class="s" onclick="attach('${t._id}')">＋ Attach</button>`}</td>
+    <td><button class="s" onclick="del('${t._id}')">🗑</button></td></tr>`).join('') || '<tr><td colspan="11" class="mut">No tests yet.</td></tr>';
+}
+
+['positiveMarks', 'negativeMarks'].forEach(id => $(id).addEventListener('input', () => $('net').value = r1(num('positiveMarks') - Math.abs(num('negativeMarks')))));
+['fType', 'fSub'].forEach(id => $(id).addEventListener('change', render));
+$('date').valueAsDate = new Date();
+
+$('add').onclick = async () => {
+  if (!$('name').value.trim()) return toast('Enter a test name');
+  const fd = new FormData(); fd.append('userId', USER);
+  ['name', 'date', 'type', 'subject', 'totalMarks', 'positiveMarks', 'negativeMarks', 'correct', 'incorrect', 'unattempted', 'timeTaken', 'duration', 'folder'].forEach(k => fd.append(k, $(k).value));
+  if ($('pdf').files[0]) fd.append('pdf', $('pdf').files[0]);
+  $('add').disabled = true; $('add').textContent = 'Saving…';
+  try {
+    const r = await fetch(`${API}/tests`, { method: 'POST', body: fd });
+    if (!r.ok) throw new Error((await r.json()).error || r.status);
+    toast('✅ Saved'); ['name', 'positiveMarks', 'negativeMarks', 'net', 'correct', 'incorrect', 'unattempted', 'timeTaken', 'pdf'].forEach(k => $(k).value = '');
+    await load();
+  } catch (e) { toast('❌ ' + e.message); }
+  $('add').disabled = false; $('add').textContent = 'Save test';
+};
+
+async function del(id) {
+  if (!confirm('Delete this test (and its PDF from Drive)?')) return;
+  await fetch(`${API}/tests/${id}`, { method: 'DELETE' }); load();
+}
+function attach(id) { attachId = id; $('attach').click(); }
+$('attach').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append('pdf', f); toast('Uploading to Drive…');
+  const r = await fetch(`${API}/tests/${attachId}`, { method: 'PUT', body: fd });
+  toast(r.ok ? '✅ PDF attached' : '❌ Upload failed'); e.target.value = ''; load();
+};
+async function openPdf(id, name) {
+  toast('Fetching from Drive…');
+  try {
+    const r = await fetch(`${API}/tests/${id}/pdf`); if (!r.ok) throw new Error(r.status);
+    $('fr').src = URL.createObjectURL(await r.blob()); $('mt').textContent = name; $('modal').classList.add('on');
+  } catch (e) { toast('❌ Could not open PDF'); }
+}
+function closeM() { $('modal').classList.remove('on'); URL.revokeObjectURL($('fr').src); $('fr').src = ''; }
+load();
+</script>
+</body>
+</html>
